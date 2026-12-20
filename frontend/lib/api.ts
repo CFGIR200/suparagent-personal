@@ -1801,6 +1801,20 @@ export const api = {
 
   getThread: (threadId: number) => request<ThreadDetail>(`/threads/${threadId}`),
 
+  // What the agent did in one turn (the newest unless one is named), read-only.
+  getThreadTrace: (threadId: number, turnId?: number | null) =>
+    request<import("./run-trace").RunTrace>(`/threads/${threadId}/trace${turnId ? `?turn_id=${turnId}` : ""}`),
+
+  // A reviewable workflow draft from one finished turn. Saves and runs nothing.
+  getWorkflowDraft: (threadId: number, turnId?: number | null) =>
+    request<import("./workflow-draft").WorkflowDraft>(`/threads/${threadId}/workflow-draft${turnId ? `?turn_id=${turnId}` : ""}`),
+
+  // Save the chosen steps of a finished turn as a workflow, switched off. The answer holds the receipt Undo needs.
+  saveWorkflow: (agentId: number, name: string, body: { thread_id: number; turn_id: number; description: string; included: number[]; inputs: import("./workflow-draft").InputChoice[]; reviewed: boolean }) =>
+    request<import("./workflow-draft").SavedWorkflow>(`/agents/${agentId}/workflows/${encodeURIComponent(name)}`, { method: "POST", body: JSON.stringify(body) }),
+  undoWorkflow: (agentId: number, name: string, revision: string) =>
+    request<void>(`/agents/${agentId}/workflows/${encodeURIComponent(name)}/undo`, { method: "POST", body: JSON.stringify({ revision }) }),
+
   markThreadSeen: (threadId: number) =>
     request<void>(`/threads/${threadId}/seen`, { method: "POST" }),
 
